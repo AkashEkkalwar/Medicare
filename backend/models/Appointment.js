@@ -28,6 +28,10 @@ const appointmentSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
+  videoConsultation: {
+    type: Boolean,
+    default: false,
+  },
   diagnosis: {
     type: String,
     default: '',

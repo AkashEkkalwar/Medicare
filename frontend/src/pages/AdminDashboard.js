@@ -59,7 +59,7 @@ const AdminDashboard = () => {
         <h1 className="text-3xl font-bold mb-6">Admin Dashboard</h1>
 
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <h2 className="text-xl font-semibold mb-4">Welcome, {user?.name}</h2>
+          <h2 className="text-xl font-semibold mb-2">Welcome, {user?.name}</h2>
           <p className="text-gray-600">Manage the healthcare platform</p>
         </div>
 

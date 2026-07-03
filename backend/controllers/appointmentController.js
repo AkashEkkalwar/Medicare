@@ -7,7 +7,7 @@ const Doctor = require('../models/Doctor');
 // @access  Private (Patient)
 const createAppointment = async (req, res) => {
   try {
-    const { doctorId, date, time, notes } = req.body;
+    const { doctorId, date, time, notes, videoConsultation } = req.body;
 
     const patient = await Patient.findOne({ userId: req.user._id });
     if (!patient) {
@@ -37,6 +37,7 @@ const createAppointment = async (req, res) => {
       date: new Date(date),
       time,
       notes,
+      videoConsultation: !!videoConsultation,
       status: 'pending',
     });
 

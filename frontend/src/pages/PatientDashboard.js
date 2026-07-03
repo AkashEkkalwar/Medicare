@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
 import AppointmentCard from '../components/AppointmentCard';
+import VideoCallRoom from '../components/VideoCallRoom';
 
 const PatientDashboard = () => {
   const { user, profile } = useAuth();
@@ -16,9 +17,12 @@ const PatientDashboard = () => {
     date: '',
     time: '',
     notes: '',
+    videoConsultation: false,
   });
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('appointments');
+  const [emergencyCall, setEmergencyCall] = useState(null);
+  const [emergencyLoading, setEmergencyLoading] = useState(false);
 
   useEffect(() => {
     fetchAppointments();
@@ -82,7 +86,7 @@ const PatientDashboard = () => {
     try {
       await api.post('/appointments', bookingData);
       setShowBooking(false);
-      setBookingData({ doctorId: '', date: '', time: '', notes: '' });
+      setBookingData({ doctorId: '', date: '', time: '', notes: '', videoConsultation: false });
       fetchAppointments();
       alert('Appointment booked successfully!');
     } catch (error) {
@@ -92,8 +96,47 @@ const PatientDashboard = () => {
     }
   };
 
+  const handleEmergencyCall = async () => {
+    if (emergencyLoading || emergencyCall) return;
+    if (!window.confirm('Initiate emergency video call? An available doctor will be connected immediately.')) return;
+    setEmergencyLoading(true);
+    try {
+      const response = await api.post('/video/emergency');
+      setEmergencyCall({
+        roomId: response.data.roomId,
+        emergencyCallId: response.data.emergencyCallId,
+      });
+    } catch (error) {
+      alert(error.response?.data?.message || 'Error initiating emergency call');
+    } finally {
+      setEmergencyLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
+      {!emergencyCall && (
+        <div className="fixed top-4 right-4 z-40">
+          <button
+            onClick={handleEmergencyCall}
+            disabled={emergencyLoading}
+            className="px-5 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 transition font-bold shadow-lg disabled:opacity-60"
+          >
+            {emergencyLoading ? 'Connecting…' : 'Emergency'}
+          </button>
+        </div>
+      )}
+
+      {emergencyCall && (
+        <VideoCallRoom
+          roomId={emergencyCall.roomId}
+          roomType="emergency"
+          userRole="patient"
+          emergencyCallId={emergencyCall.emergencyCallId}
+          onEndCall={() => setEmergencyCall(null)}
+        />
+      )}
+
       <div className="container mx-auto px-4 py-8">
         <h1 className="text-3xl font-bold mb-6">Patient Dashboard</h1>
 
@@ -211,6 +254,19 @@ const PatientDashboard = () => {
                       value={bookingData.notes}
                       onChange={(e) => setBookingData({ ...bookingData, notes: e.target.value })}
                     />
+                  </div>
+                  <div className="mb-4">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={bookingData.videoConsultation}
+                        onChange={(e) => setBookingData({ ...bookingData, videoConsultation: e.target.checked })}
+                        className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                      />
+                      <span className="text-sm font-medium text-gray-700">
+                        Include video consultation (available at appointment time only)
+                      </span>
+                    </label>
                   </div>
                   <button
                     type="submit"
